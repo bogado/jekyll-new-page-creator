@@ -15,7 +15,8 @@ Gem::Specification.new do |s|
   s.homepage    =
     "https://www.github.com/bogado/jekyll-new-page-creator"
   s.license       = "MIT"
-  s.requirements << 'readline'
+  s.requirements << 'reline'
+  s.requirements << 'rb-readline'
   s.requirements << 'liquid'
   s.requirements << 'jekyll'
 end
