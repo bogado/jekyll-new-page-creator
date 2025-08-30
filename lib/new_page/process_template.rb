@@ -6,7 +6,7 @@ class ProcessTemplate
   TEMPLATE_PATH = Pathname.new("_template")
   attr :file, :output_file, :values
 
-  def initialize(output:, template_name:, name:, dir:, path: nil, values: {})
+  def initialize(output:, template_name:, name:, dir:, path: nil, values: {}, **)
     @output = Pathname.new(output).realpath
     @path = if (path.nil?) 
             then 
