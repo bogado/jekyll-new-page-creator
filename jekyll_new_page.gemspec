@@ -1,11 +1,12 @@
 Gem::Specification.new do |s|
   s.name        = "jekyll_new_page"
-  s.version     = "0.0.1"
+  s.version     = "0.0.2"
   s.summary     = "Create a new page, based on a template stored on a '_template' directory."
   s.description = "Makes it easy to create a new page, without adding a bunch of boiler plate manually."
   s.authors     = ["Victor Bogado da Silva Lins"]
   s.email       = "victor@bogado.net"
   s.files       = [
+    "bin/new_from_template",
     "lib",
     "lib/new_page",
     "lib/new_page/process_template.rb",
