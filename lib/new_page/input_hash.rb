@@ -1,28 +1,68 @@
+require 'liquid'
 require 'readline'
 require 'set'
 
 module NewPage
 
-class InputableHash
-  attr_reader :empty_key, :data, :completion
+class InputableContext < ::Liquid::Context
 
-  def initialize(values: {}, history_file: nil, **)
-    @empty_keys = Set.new
-    @history_file = Pathname.new(history_file) unless history_file.nil?
-    @readline = Readline.core.clone
-    @readline.completion_append_character = " "
-    @readline.completer_word_break_characters = " \t,."
+  attr_reader :empty_keys, :data, :completion
+
+  def initialize(enviroments = {}, outer_scope = {}, *args, history_file: Pathname.new(".history.yaml"), **)
+    environments = [environments].flatten.map { |env| new_hash(env) }
+    super(environments, new_hash(outer_scope), *args)
+
+    @history_file = if history_file.is_a?(Pathname) then history_file else Pathname.new(history_file) end
+
+    @empty_keys = []
+
+    Readline.completion_append_character = " "
+    Readline.completer_word_break_characters = " \t"
 
     @completion = Hash.new do |hash, key|
+      key = key.to_sym
       hash[key] = Array.new
       hash[key]
     end
 
-    @data = Hash.new do |hash, key|
-      value = input(key)
-      do_not_input(key)
+    @data = {}
+  end
+
+  def new_hash(source)
+    hash = if source.is_a?(Hash) then source.clone else Hash.new end
+    hash.default_proc = Proc.new do |hash, key|
+      key = key.to_sym unless key.is_a?(Symbol)
+      value = if @data.has_key?(key) then @data[key] else input(key) end
+      hash[key] = value
       value
     end
+    hash
+  end
+
+  def input(key)
+    key = key.to_s.strip.gsub(/[._ ]/, '-').to_sym
+
+    return "" if @empty_keys.include? key.to_sym
+
+    old = Readline.completion_proc
+    Readline.completion_proc = proc do |partial|
+      if @completion.include? key.to_s then
+        @completion[key.to_s].query /^#{Regexp.escape(partial)}/
+      else
+        []
+      end
+    end
+    line = ""
+    begin
+      line = Readline.readline("#{key} : ", true).strip
+      unless line.empty?
+        @completion[key.to_s] += line.split(/[ \t]/) unless @completion[key].include?(key)
+        @data[key] = line
+      end
+    ensure
+      Readline.completion_proc = old
+    end
+    line
   end
 
   def read_history
@@ -39,28 +79,13 @@ class InputableHash
   end
 
   def do_not_input(*keys)
-    @empty_keys < Set.new(keys)
+    keys.map { |key| key.to_sym }.each do |key|
+      @empty_keys << key unless @data.has_key? key
+    end
   end
 
-  def [](key)
-    @data[key]
-  end
-
-  def input(key)
-    @readline.completion_proc = proc do |partial|
-      if @completion.include? key then
-        @completion[key].grep /^#{Regexp.escape(partial)}/
-      else
-        ""
-      end
-    end
-
-    line = @readline.readline("#{key} : ", true).strip
-    unless line.empty?
-      @completion[key] << line unless @completion[key].include?(key)
-      @data[key] = line
-    end
-    line
+  def push(new_scope)
+    super(new_hash(new_scope))
   end
 end
 
