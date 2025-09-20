@@ -1,0 +1,43 @@
+#!/usr/bin/env ruby
+
+require_relative "../lib/new_page/process_template.rb"
+
+require 'optparse'
+
+options = {}
+OptionParser.new do |opts|
+  opts.banner = "Usage: new_from_template [options]"
+
+  opts.separator ""
+  opts.separator "\tCreates a new file based on a liquid template."
+  opts.separator ""
+  opts.separator "Options:"
+
+  opts.on("-o", "--output", "Path where the file is to be created.") do |out|
+    options[:output] = out
+  end
+
+  opts.on( "-n", "--name", "Name of the created file.") do |name|
+    options[:name] = name
+  end
+
+  opts.on( "--template-dir", "Template directory. This should point to a directory with the templates.") do |template_dir|
+    options[:path] = template_dir
+  end
+
+  opts.on( "--template_name", "Template name, this option requires a '--template-dir' to get templates from. If this name has no extension, the first match of `{{template-dir}}/{{template-name}}*` will be used.") do |template_name|
+    options[:template_name] = template_name
+  end
+
+  opts.separator ""
+  opts.separator "Common options:"
+
+  opts.on_tail("-h", "--help", "-?", "Shows this message") do
+    puts opts
+    exit
+  end
+end.parse!
+
+processor = process_template.new **options
+processor.render()
+
