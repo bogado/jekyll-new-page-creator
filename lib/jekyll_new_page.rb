@@ -21,17 +21,19 @@ module NewPage
           prog.option 'output', '-o', '--output PATH', 'Path where to create the new document.' do |out| 
             return Pathname.new(out)
           end
+
           prog.option 'path', '--path [PATH]', 'Path where to locate the template.'
           prog.option 'name', '-n', '--name NAME', 'Name of the document'
-          prog.option 'dir', '--create-subdir', 'Create a subdir to store the new page'
+          prog.option 'dir', '-d', '--create-subdir', 'Create a subdir to store the new page'
 
           prog.action do |args, options|
+            options.transform_keys! { |old_key| old_key.to_sym }
+
             raise ArgumentError("Need to specify a template name") if args.size > 1
-            raise ArgumentError("No output path specified.") if options['output'].nil?
-            raise ArgumentError("No page name specified.") if options['name'].nil?
+            raise ArgumentError("No output path specified.") if options[:output].nil?
+            raise ArgumentError("No page name specified.") if options[:name].nil?
 
             options[:dir] = false unless options.include? :dir
-            options.transform_keys! { |old_key| old_key.to_sym }
             [:output, :path].each do |key|
               options[key] = Pathname.new(options[key]) unless options[key].nil?
             end
@@ -39,22 +41,20 @@ module NewPage
             options[:template_name] = args[0] || '*'
 
             options[:history_file] = options[:output] / Pathname.new('.history.txt')
-            values = InputableHash.new(**options)
+            context = InputableContext.new(**options)
 
-            values.read_history
+            context.read_history
+
             begin
-              data_file = options[:output] / '_#{name}_data.yaml'
-              process = ProcessTemplate.new(values: values.data,  **options)
+              process = ProcessTemplate.new(context: context.data,  **options)
 
-              process.render(values)
-
-              data_file.write(values.hash.to_yaml, mode: 'w')
+              process.render(context)
 
               exec('nvim', "#{process.output_file}")
             rescue ArgumentError => error
               print error.message
             ensure
-              values.write_history
+              context.write_history
             end
           end
         end
