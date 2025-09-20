@@ -7,12 +7,19 @@ class ProcessTemplate
   TEMPLATE_PATH = Pathname.new("_template")
   attr :file, :output_file, :context
 
-  def initialize(output:, template_name:, name:, dir:, path: nil, context: {}, **)
+  def initialize(output:, template_name: nil, name: nil, dir: false, path: nil, context: {}, **)
     @path = if (path.nil?) then 
               Pathname.new(output) / TEMPLATE_PATH
             else
               Pathname.new(path)
             end
+
+    output = Pathname.new(output)
+
+    if (name.nil?) then
+      name = output.basename
+      output = output.dirname
+    end
 
     if (dir) then
       @output = Pathname.new(output) / Pathname.new(name)
@@ -25,19 +32,27 @@ class ProcessTemplate
     @context = InputableContext.new(context)
     @context[:name] = name
 
-    templates = if (template_name.include?('.'))
-                then
-                  [ @path / template_name ]
-                else
-                  glob = File.expand_path(@path) + "/#{template_name}.*"
-                  Dir::glob(glob)
-                end.map { |file| Pathname.new(file) }
+    if not template_name.nil? then
+      templates = if (@path / template_name).file? then
+        [ @path / template_name ]
+      else
+        glob = File.expand_path(@path) + "/#{template_name}"
+        Dir::glob(glob)
+      end
+      templates.map! { |name| Pathname.new(name) }
 
-    raise ArgumentError.new("Ambiguos template name #{template_name} : #{templates}") if templates.size > 1
+      raise ArgumentError.new("Ambiguos template name #{template_name} : #{templates}") if templates.size > 1
 
-    raise ArgumentError.new("No such template #{template_name} at #{glob}") if templates.empty? || !templates[0].file?
-
-    @input_file = templates[0]
+      raise ArgumentError.new("No such template #{template_name} at #{glob}") if templates.empty? || !templates[0].file?
+      @input_file = templates[0]
+    else 
+      if @path.file? then
+        @input_file = @path
+        @path = @path.dirname
+      else
+        @input_file = @path / @name
+      end
+    end
 
     @output_file = @output / Pathname.new(name).sub_ext(@input_file.extname)
 
