@@ -34,6 +34,7 @@ module NewPage
             raise ArgumentError("No page name specified.") if options[:name].nil?
 
             options[:dir] = false unless options.include? :dir
+
             [:output, :path].each do |key|
               options[key] = Pathname.new(options[key]) unless options[key].nil?
             end
@@ -43,18 +44,14 @@ module NewPage
             options[:history_file] = options[:output] / Pathname.new('.history.txt')
             context = InputableContext.new(**options)
 
-            context.read_history
-
             begin
-              process = ProcessTemplate.new(context: context.data,  **options)
+              process = ProcessTemplate.new(context: context,  **options)
 
               process.render(context)
 
               exec('nvim', "#{process.output_file}")
             rescue ArgumentError => error
               print error.message
-            ensure
-              context.write_history
             end
           end
         end

@@ -50,7 +50,7 @@ class ProcessTemplate
         @input_file = @path
         @path = @path.dirname
       else
-        @input_file = @path / @name
+        @input_file = @path / template_name
       end
     end
 
