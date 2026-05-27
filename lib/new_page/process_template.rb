@@ -7,7 +7,7 @@ class ProcessTemplate
   TEMPLATE_PATH = Pathname.new("_template")
   attr :file, :output_file, :context
 
-  def initialize(output:, template_name: nil, name: nil, dir: false, path: nil, context: {}, **)
+  def initialize(output:, template_name: nil, name: nil, dir: false, path: nil, data: {}, context: nil, **)
     @path = if (path.nil?) then 
               Pathname.new(output) / TEMPLATE_PATH
             else
@@ -29,8 +29,7 @@ class ProcessTemplate
       @output = Pathname.new(output)
     end
 
-    @context = InputableContext.new(context)
-    @context[:name] = name
+    @context = context 
 
     if not template_name.nil? then
       templates = if (@path / template_name).file? then

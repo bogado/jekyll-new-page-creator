@@ -42,7 +42,7 @@ module NewPage
             options[:template_name] = args[0] || '*'
 
             options[:history_file] = options[:output] / Pathname.new('.history.txt')
-            context = InputableContext.new(**options)
+            context = InputableContext.new(outer_scope: {name: options[:name]}, reader: NewPage::ReadlineInputHandler, completion_handler: NewPage::HistoryHandler, **options)
 
             begin
               process = ProcessTemplate.new(context: context,  **options)
